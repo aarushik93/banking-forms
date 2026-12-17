@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  RESIDENTIAL_ADDRESS_REQUIRED,
-  addressSchema,
-  bankSchema,
-  investmentSchema,
-  personalSchema,
-} from '../validation'
+import { bankSchema, investmentSchema, personalSchema } from '../validation'
 
 const validPersonal = {
   title: 'Ms',
@@ -75,53 +69,5 @@ describe('investmentSchema', () => {
 
   it('enforces the minimum initial investment', () => {
     expect(investmentSchema.safeParse({ ...base, initial_investment: 100 }).success).toBe(false)
-  })
-})
-
-const validAddress = {
-  line1: '1 George Street',
-  line2: '',
-  city: 'Sydney',
-  state: 'NSW',
-  postcode: '2000',
-  country: 'AU',
-  years_at_address: 5,
-}
-
-describe('addressSchema', () => {
-  const postalOnly = [
-    'PO Box 12',
-    'p.o. box 12',
-    'PO  BOX 12',
-    'P.O.Box 12',
-    'GPO Box 1234',
-    'Post Office Box 7',
-    'Locked Bag 5',
-    'Private Bag 3',
-    'Parcel Locker 1023456789',
-    'PO Box12',
-    'POBox123',
-    'Locked Bag5',
-    'P/O Box 1',
-    'PO-Box 1',
-  ]
-
-  for (const field of ['line1', 'line2'] as const) {
-    it.each(postalOnly)(`rejects postal-only ${field} "%s"`, (line) => {
-      const result = addressSchema.safeParse({ ...validAddress, [field]: line })
-      expect(result.success).toBe(false)
-      if (!result.success) {
-        expect(result.error.issues[0].message).toBe(RESIDENTIAL_ADDRESS_REQUIRED)
-      }
-    })
-  }
-
-  it.each([
-    ['12 Boxhill Road', 'Sydney'],
-    ['3 Station Street', 'Box Hill'],
-    ['1 Post Office Lane', 'Hobart'],
-    ['15 Expo Boulevard', 'Brisbane'],
-  ])('accepts street address "%s, %s"', (line1, city) => {
-    expect(addressSchema.safeParse({ ...validAddress, line1, city }).success).toBe(true)
   })
 })

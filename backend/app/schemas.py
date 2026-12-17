@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import re
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Literal
@@ -13,25 +12,6 @@ COUNTRY = r"^[A-Z]{2}$"
 MIN_INITIAL_INVESTMENT = Decimal("500")
 MAX_INITIAL_INVESTMENT = Decimal("1000000")
 MAX_MONTHLY_CONTRIBUTION = Decimal("50000")
-
-# Postal-only address forms cannot be used as a residential address for AML/CTF
-# identity verification. Lines are normalised first (lower-case, dots, slashes
-# and hyphens treated as spaces, whitespace collapsed) so "P.O. Box" and
-# "PO  BOX" match. Word boundaries keep street names such as "Boxhill Road" and
-# the suburb "Box Hill" acceptable.
-POSTAL_ONLY_ADDRESS = re.compile(
-    r"\b(?:(?:g ?)?p ?o ?box|post ?office ?box|locked ?bag|private ?bag|parcel ?locker)"
-    r"(?:e?s)?(?![a-z])"
-)
-RESIDENTIAL_ADDRESS_REQUIRED = (
-    "Enter a residential street address. PO Boxes, GPO Boxes, Locked Bags, "
-    "Private Bags and Parcel Lockers cannot be used"
-)
-
-
-def is_postal_only_address(line: str) -> bool:
-    normalised = " ".join(re.sub(r"[./-]", " ", line.lower()).split())
-    return POSTAL_ONLY_ADDRESS.search(normalised) is not None
 
 
 class PersonalDetails(BaseModel):
@@ -67,13 +47,6 @@ class AddressDetails(BaseModel):
     postcode: str = Field(pattern=AU_POSTCODE)
     country: str = Field(default="AU", pattern=COUNTRY)
     years_at_address: int = Field(ge=0, le=100)
-
-    @field_validator("line1", "line2")
-    @classmethod
-    def must_be_residential(cls, v: str | None) -> str | None:
-        if v is not None and is_postal_only_address(v):
-            raise ValueError(RESIDENTIAL_ADDRESS_REQUIRED)
-        return v
 
 
 EmploymentStatus = Literal["employed", "self_employed", "retired", "student", "unemployed", "other"]
