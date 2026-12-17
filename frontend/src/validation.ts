@@ -36,28 +36,9 @@ export const personalSchema = z.object({
     .regex(/^\+?[0-9 ]{7,20}$/, 'Enter a valid phone number (digits and spaces only)'),
 })
 
-// Postal-only addresses can't be used for identity checks. Mirrors the backend
-// rule: case, dots and extra spaces are ignored.
-const POSTAL_ONLY_ADDRESS =
-  /\b(?:(?:p ?[/-]? ?o|g ?p ?o|post ?office) ?-? ?box|locked ?bag|private ?bag|parcel ?locker)(?![a-z])/
-const RESIDENTIAL_ADDRESS_REQUIRED =
-  'Enter a residential street address. PO Boxes, Locked Bags, Private Bags and Parcel Lockers cannot be used'
-
-export function isPostalOnlyAddress(line: string): boolean {
-  const normalised = line.toLowerCase().replace(/\./g, ' ').split(/\s+/).filter(Boolean).join(' ')
-  return POSTAL_ONLY_ADDRESS.test(normalised)
-}
-
 export const addressSchema = z.object({
-  line1: z
-    .string()
-    .min(1, 'Enter the first line of your address')
-    .max(255)
-    .refine((v) => !isPostalOnlyAddress(v), RESIDENTIAL_ADDRESS_REQUIRED),
-  line2: z
-    .string()
-    .max(255)
-    .refine((v) => !isPostalOnlyAddress(v), RESIDENTIAL_ADDRESS_REQUIRED),
+  line1: z.string().min(1, 'Enter the first line of your address').max(255),
+  line2: z.string().max(255),
   city: z.string().min(1, 'Enter your suburb').max(100),
   state: z.enum(['NSW', 'VIC', 'QLD', 'SA', 'WA', 'TAS', 'ACT', 'NT'], {
     errorMap: () => ({ message: 'Select your state or territory' }),
