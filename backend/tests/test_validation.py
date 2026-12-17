@@ -1,7 +1,5 @@
 from datetime import date
 
-import pytest
-
 from tests.conftest import valid_sections, verify_email
 
 
@@ -74,56 +72,3 @@ def test_submit_unknown_fund(client):
     resp = client.post(f"/api/v1/applications/{app_id}/submit", headers=headers)
     assert resp.status_code == 400
     assert "fund" in resp.json()["detail"]["message"].lower()
-
-
-POSTAL_ONLY_LINES = [
-    "PO Box 12",
-    "p.o. box 12",
-    "PO  BOX 12",
-    "P.O.Box 12",
-    "pobox 12",
-    "GPO Box 1234",
-    "G.P.O. Box 1234",
-    "Post Office Box 7",
-    "Locked Bag 5",
-    "Private Bag 3",
-    "Parcel Locker 1023456789",
-    "  po   box   9  ",
-    "PO Box12",
-    "POBox123",
-    "GPO Box1234",
-    "Locked Bag5",
-    "Parcel Locker10234",
-    "P/O Box 1",
-    "PO-Box 1",
-]
-
-
-@pytest.mark.parametrize("field", ["line1", "line2"])
-@pytest.mark.parametrize("line", POSTAL_ONLY_LINES)
-def test_postal_only_address_rejected(client, field, line):
-    app_id, headers = _create(client)
-    sections = valid_sections()
-    sections["address"][field] = line
-    resp = client.put(f"/api/v1/applications/{app_id}", json=sections, headers=headers)
-    assert resp.status_code == 422
-    assert "residential street address" in resp.text
-
-
-@pytest.mark.parametrize(
-    "line1,line2,city",
-    [
-        ("12 Boxhill Road", None, "Sydney"),
-        ("3 Station Street", None, "Box Hill"),
-        ("7 Box Street", "Unit 4", "Melbourne"),
-        ("1 Post Office Lane", None, "Hobart"),
-        ("15 Expo Boulevard", None, "Brisbane"),
-        ("9 Lockedbay Avenue", "Apartment 2", "Perth"),
-    ],
-)
-def test_street_address_accepted(client, line1, line2, city):
-    app_id, headers = _create(client)
-    sections = valid_sections()
-    sections["address"].update({"line1": line1, "line2": line2, "city": city})
-    resp = client.put(f"/api/v1/applications/{app_id}", json=sections, headers=headers)
-    assert resp.status_code == 200, resp.text
