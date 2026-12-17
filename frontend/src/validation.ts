@@ -8,6 +8,19 @@ const AU_POSTCODE = /^\d{4}$/
 const TFN = /^\d{8,9}$/
 export const BSB = /^\d{3}[- ]?\d{3}$/
 
+// Mirrors the backend check: postal-only addresses cannot be used as a
+// residential address (AML/CTF). Lines are normalised first (lower-case, dots,
+// slashes and hyphens as spaces, whitespace collapsed); word boundaries keep "Boxhill Road" valid.
+const POSTAL_ONLY_ADDRESS =
+  /\b(?:(?:g ?)?p ?o ?box|post ?office ?box|locked ?bag|private ?bag|parcel ?locker)(?:e?s)?(?![a-z])/
+export const RESIDENTIAL_ADDRESS_REQUIRED =
+  'Enter a residential street address. PO Boxes, GPO Boxes, Locked Bags, Private Bags and Parcel Lockers cannot be used'
+
+export function isPostalOnlyAddress(line: string): boolean {
+  const normalised = line.toLowerCase().replace(/[./-]/g, ' ').split(/\s+/).filter(Boolean).join(' ')
+  return POSTAL_ONLY_ADDRESS.test(normalised)
+}
+
 function isAdult(dob: string): boolean {
   const birth = new Date(dob)
   if (Number.isNaN(birth.getTime())) return false
@@ -37,8 +50,15 @@ export const personalSchema = z.object({
 })
 
 export const addressSchema = z.object({
-  line1: z.string().min(1, 'Enter the first line of your address').max(255),
-  line2: z.string().max(255),
+  line1: z
+    .string()
+    .min(1, 'Enter the first line of your address')
+    .max(255)
+    .refine((v) => !isPostalOnlyAddress(v), RESIDENTIAL_ADDRESS_REQUIRED),
+  line2: z
+    .string()
+    .max(255)
+    .refine((v) => !isPostalOnlyAddress(v), RESIDENTIAL_ADDRESS_REQUIRED),
   city: z.string().min(1, 'Enter your suburb').max(100),
   state: z.enum(['NSW', 'VIC', 'QLD', 'SA', 'WA', 'TAS', 'ACT', 'NT'], {
     errorMap: () => ({ message: 'Select your state or territory' }),
